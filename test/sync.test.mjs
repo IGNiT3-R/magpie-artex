@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import test from "node:test";
 import { readFile, writeFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
@@ -22,8 +23,12 @@ test("create, activate, hot-switch, and disconnect preserve the original profile
   assert.equal(api.writes.length, writes, "an unchanged poll does not write");
   managed.streaming = false;
   managed.rate_per_second = 3;
+  managed.thinking_type = "enabled";
+  managed.reasoning_effort = "high";
   managed.session_header_key = "X-User-Session";
   managed.retry = { stream: { attempts: 6, interval_ms: 2000 } };
+  await sync.sync();
+  assert.equal(api.writes.length, writes, "ARTEX reasoning settings do not trigger a repair");
   await writeJSON(paths.agent, selection("test/model-b", ["/v1/responses"]));
   await sync.sync();
   const updated = api.profiles.find((p) => p.id === managed.id);
@@ -31,6 +36,8 @@ test("create, activate, hot-switch, and disconnect preserve the original profile
   assert.equal(updated.format, "openai-responses");
   assert.equal(updated.streaming, false);
   assert.equal(updated.rate_per_second, 3);
+  assert.equal(updated.thinking_type, "enabled");
+  assert.equal(updated.reasoning_effort, "high");
   assert.equal(updated.session_header_key, "X-User-Session");
   assert.deepEqual(updated.retry, managed.retry);
   assert.equal(api.profiles.length, 2);
@@ -70,6 +77,28 @@ test("manual default changes are preserved and the next explicit selection captu
   assert.equal((await readJSON(paths.state)).previous_profile_id, "2");
   await sync.disconnect();
   assert.equal(api.profiles.find((p) => p.id === "2").is_default, true);
+});
+
+test("upgrading the 0.9.0 selection keeps a manually selected ARTEX default", async (t) => {
+  const { paths, api } = await configured(t);
+  const sync = new Synchronizer({ paths });
+  await sync.sync();
+  const managed = api.profiles[1];
+  const previousSelection = {
+    format: managed.format, model: managed.model, base_url: managed.base_url, api_key: managed.api_key,
+    context_window_k: managed.context_window_k, max_tokens: managed.max_tokens, thinking_type: "", reasoning_effort: "",
+    max_tokens_field: "", proxy: "", pool_exclude: true,
+  };
+  const state = await readJSON(paths.state);
+  const previousHash = createHash("sha256").update(JSON.stringify(previousSelection)).digest("hex");
+  await writeJSON(paths.state, { ...state, applied: previousHash });
+  managed.is_default = false;
+  api.profiles[0].is_default = true;
+  const writes = api.writes.length;
+  assert.equal((await sync.sync()).status, "inactive");
+  assert.equal(api.writes.length, writes);
+  assert.equal((await readJSON(paths.state)).applied, state.applied);
+  assert.equal(api.profiles[0].is_default, true);
 });
 
 test("expired tokens reauthenticate once with the correct ARTEX username", async (t) => {

@@ -53,8 +53,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $magpie = Join-Path $env:RUNNER_TEMP 'magpie-cli-windows-amd64.exe'
-          Invoke-WebRequest 'https://github.com/yetone/magpie/releases/download/v0.1.3697/magpie-cli-windows-amd64.exe' -OutFile $magpie
-          if ((Get-FileHash $magpie -Algorithm SHA256).Hash -ne '4588d7496852a6fd7c8c361890d3172dbcd3742680b6f5f828feeec280f0f49d') { throw 'Magpie checksum mismatch' }
+          Invoke-WebRequest 'https://github.com/yetone/magpie/releases/download/v0.1.7940/magpie-cli-windows-amd64.exe' -OutFile $magpie
+          if ((Get-FileHash $magpie -Algorithm SHA256).Hash -ne '781a10d08f9f14520474d16678303c9503136603d38211f43fa07022c80f24d7') { throw 'Magpie checksum mismatch' }
           $archive = Join-Path $env:RUNNER_TEMP 'bun.zip'
           Invoke-WebRequest 'https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-windows-x64-baseline.zip' -OutFile $archive
           if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne '0f20ce6674d4f2dbcc8c5d59fdf99f7ba45f8c3b367e0f5781cbfa30a1c78d99') { throw 'Bun checksum mismatch' }

@@ -9,6 +9,7 @@ export const agent = {
   dir: "~/.config/magpie-artex",
   config: "~/.config/magpie-artex/agent.json",
   model: "model",
+  effort: true,
   ua: ["artex", "norma"],
   notice: "首次授权请打开 Magpie 设置 → 插件中的 ARTEX 连接设置。所有启用的本机 / WSL 连接跟随此行的模型与可见性设置。",
 };
