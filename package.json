@@ -1,6 +1,6 @@
 {
   "name": "magpie-agent-artex",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "Add ARTEX as a native Magpie agent and make Magpie models available in ARTEX's own model pickers.",
   "author": "IGNiT3-R",
   "homepage": "https://github.com/IGNiT3-R/magpie-artex#readme",

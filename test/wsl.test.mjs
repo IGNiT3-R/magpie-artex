@@ -105,6 +105,19 @@ test("a stopped distro is reported without starting it", async () => {
   assert.ok(!fake.calls.some((call) => call.args[0] === "--distribution"));
 });
 
+test("enumeration retries a temporary WSL failure but never mistakes a timeout for no running distros", async () => {
+  let attempts = 0;
+  const runner = async (file) => {
+    if (file === "reg.exe") return {};
+    if (++attempts === 2) return { stdout: Buffer.from("Running-Distro\r\n", "utf16le") };
+    throw Object.assign(new Error("private subprocess output"), { killed: true });
+  };
+  const options = { runner, platform: "win32" };
+  assert.deepEqual(await listRunningWSL(options), ["Running-Distro"]);
+  await assert.rejects(listRunningWSL(options), /^Error: Windows 的 WSL 查询超时/);
+  assert.equal(attempts, 4);
+});
+
 test("NAT resolves the Windows host and uses Magpie's WSL key with the independent agent ID", async () => {
   const fake = fakeWSL();
   const resolved = await resolver(fake).resolve(selection(), config());

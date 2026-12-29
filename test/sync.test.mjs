@@ -240,6 +240,10 @@ test("simultaneous stale-lock recovery never overlaps critical sections", async 
   const paths = await temporaryPaths(t);
   for (let round = 0; round < 6; round++) {
     await writeJSON(paths.lock, { pid: 2147483647, nonce: "dead" });
+    // Reproduce a host killed after acquiring the legacy recovery gate,
+    // then another host killed while recovering that gate.
+    await writeJSON(paths.lock + ".recover", { pid: 2147483647, nonce: "dead-gate" });
+    await writeJSON(paths.lock + ".recover.2", { pid: 2147483647, nonce: "dead-second-gate" });
     let active = 0;
     let peak = 0;
     await Promise.all(Array.from({ length: 12 }, () => withLock(paths, async () => {
@@ -249,7 +253,21 @@ test("simultaneous stale-lock recovery never overlaps critical sections", async 
       active--;
     })));
     assert.equal(peak, 1);
+    for (const suffix of ["", ".recover", ".recover.2", ".recover.3"]) {
+      assert.equal(await readJSON(paths.lock + suffix), null);
+    }
   }
+});
+
+test("a live recovery owner is left alone even when the sync owner is dead", async (t) => {
+  const paths = await temporaryPaths(t);
+  const dead = { pid: 2147483647, nonce: "dead" };
+  const active = { pid: process.pid, nonce: "active" };
+  await writeJSON(paths.lock, dead);
+  await writeJSON(paths.lock + ".recover", active);
+  assert.deepEqual(await withLock(paths, () => assert.fail("must not run")), { status: "busy" });
+  assert.deepEqual(await readJSON(paths.lock), dead);
+  assert.deepEqual(await readJSON(paths.lock + ".recover"), active);
 });
 
 test("unconfigured background is idle and makes no connection", async (t) => {
